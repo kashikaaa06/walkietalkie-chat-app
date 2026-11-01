@@ -1,8 +1,9 @@
 const User = require("../models/user.js");
 const bcrypt = require("bcryptjs");
 const { generateToken } = require("../lib/utils.js");
-const { sendWelcomeEmail } = require("../emails/handler.js"); 
-const {ENV} = require("../lib/env.js");
+const { sendWelcomeEmail } = require("../emails/handler.js");
+
+// ========== SIGNUP ==========
 const signup = async (req, res) => {
     const { fullname, email, password } = req.body;
     try {
@@ -36,7 +37,7 @@ const signup = async (req, res) => {
             generateToken(newUser._id, res);
             await newUser.save();
 
-            // ✅ Send welcome email
+            // Send welcome email
             try {
                 await sendWelcomeEmail({
                     to: newUser.email,
@@ -60,38 +61,41 @@ const signup = async (req, res) => {
     }
 };
 
+// ========== LOGIN ==========
 const login = async (req, res) => {
-    const { email , password} = req.body 
-    if(!email || !password) {
-        return res.status(400).json({message : "email and password is required"})
+    const { email, password } = req.body;
+    if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required" });
     }
     try {
-        const user = await User.findOne({email})
+        const user = await User.findOne({ email });
         if (!user) {
-            return res.status(400).json({message: "Invalid credentials"})
+            return res.status(400).json({ message: "Invalid credentials" });
+        }
 
+        const isPasswordCorrect = await bcrypt.compare(password, user.password);
+        if (!isPasswordCorrect) {
+            return res.status(400).json({ message: "Invalid credentials" });
         }
-        const isPasswordCorrect = await bcrypt.compare(password, user.password)
-        if(!isPasswordCorrect) {
-            return res.status(400).json({message: "Invalid credentials"})
-        }
+
         generateToken(user._id, res);
+
         res.status(200).json({
             _id: user._id,
             fullname: user.fullname,
             email: user.email,
             profilePic: user.profilePic || "",
-        })
+        });
 
-    }
-    catch (error) {
+    } catch (error) {
         console.log("Error in login:", error);
         res.status(500).json({ message: "Error occurred while logging in" });
     }
 };
 
+// ========== LOGOUT ==========
 const logout = async (req, res) => {
-   try {
+    try {
         res.cookie("token", "", { maxAge: 0 });
         res.status(200).json({ message: "Logged out successfully" });
     } catch (error) {
@@ -100,8 +104,45 @@ const logout = async (req, res) => {
     }
 };
 
+// ========== UPDATE PROFILE ==========
+const updateprofile = async (req, res) => {
+    try {
+        const { profilePic } = req.body;
+        const userId = req.user._id;
+
+        if (!profilePic) {
+            return res.status(400).json({ message: "Profile picture is required" });
+        }
+
+        // Temporary: store URL directly (Cloudinary integration later)
+        const updatedUser = await User.findByIdAndUpdate(
+            userId,
+            { profilePic },
+            { new: true }
+        ).select("-password");
+
+        res.status(200).json(updatedUser);
+
+    } catch (error) {
+        console.log("Error in updateprofile:", error.message);
+        res.status(500).json({ message: "Internal server error" });
+    }
+};
+
+// ========== CHECK AUTH ==========
+const checkAuth = (req, res) => {
+    try {
+        res.status(200).json(req.user);
+    } catch (error) {
+        console.log("Error in checkAuth:", error.message);
+        res.status(500).json({ message: "Internal server error" });
+    }
+};
+
 module.exports = {
     signup,
     login,
-    logout
+    logout,
+    updateprofile,
+    checkAuth,
 };

@@ -1,11 +1,15 @@
-// routes/auth.js
 const express = require("express");
 const router = express.Router();
-const { signup, login, logout } = require("../controllers/auth.js");
+const { signup, login, logout, updateprofile, checkAuth } = require("../controllers/auth.js");
+const { protectRoute } = require("../middleware/auth.js");
 
-//  POST for signup, GET for login/logout
+// Public routes
 router.post("/signup", signup);
 router.post("/login", login);
 router.post("/logout", logout);
+
+// Protected routes
+router.put("/updateprofile", protectRoute, updateprofile);
+router.get("/check", protectRoute, checkAuth);
 
 module.exports = router;
