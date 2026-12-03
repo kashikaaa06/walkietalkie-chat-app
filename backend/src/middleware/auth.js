@@ -1,6 +1,6 @@
 
 const jwt = require("jsonwebtoken");
-const User = require("../models/user.js");
+const User = require("../models/User.js");
 const env = require("../lib/env.js");
 
 const protectRoute = async (req, res, next) => {
@@ -8,19 +8,26 @@ const protectRoute = async (req, res, next) => {
         const token = req.cookies.token;
 
         if (!token) {
-            return res.status(401).json({ message: "Unauthorized - No token provided" });
+            return res.status(401).json({
+                message: "Unauthorized - No token provided"
+            });
         }
 
         const decoded = jwt.verify(token, env.JWT_SECRET);
 
         if (!decoded) {
-            return res.status(401).json({ message: "Unauthorized - Invalid token" });
+            return res.status(401).json({
+                message: "Unauthorized - Invalid token"
+            });
         }
 
-        const user = await User.findById(decoded.userId).select("-password");
+        const user = await User.findById(decoded.userId)
+            .select("-password");
 
         if (!user) {
-            return res.status(404).json({ message: "User not found" });
+            return res.status(404).json({
+                message: "User not found"
+            });
         }
 
         req.user = user;
@@ -28,7 +35,10 @@ const protectRoute = async (req, res, next) => {
 
     } catch (error) {
         console.log("Error in protectRoute:", error.message);
-        res.status(401).json({ message: "Unauthorized - Invalid token" });
+
+        return res.status(401).json({
+            message: "Unauthorized - Invalid token"
+        });
     }
 };
 
